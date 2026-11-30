@@ -1,73 +1,202 @@
 package view;
 
+import dao.InstrukturDAO;
 import java.awt.*;
+import java.util.List;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 public class MasterInstruktur extends JFrame {
 
-    private final JTextField txtKode = new JTextField();
+    private final InstrukturDAO dao = new InstrukturDAO();
+    private int idTerpilih = -1;
+
     private final JTextField txtNama = new JTextField();
     private final JTextField txtKeahlian = new JTextField();
     private final JTextField txtNoHp = new JTextField();
+    private final JTextField txtEmail = new JTextField();
+    private final JTextField txtCari = new JTextField();
+
     private final DefaultTableModel model = new DefaultTableModel(
-            new String[]{"Kode", "Nama Instruktur", "Keahlian", "Nomor HP"}, 0);
+            new String[]{"ID", "Nama Instruktur", "Keahlian", "Nomor HP", "Email"}, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+    private final JTable tabel = new JTable(model);
+    private JButton btnUbah;
+    private JButton btnHapus;
 
     public MasterInstruktur() {
+        Tema.pasang();
         setTitle("Master Data Instruktur - SIKURSUS Desktop");
-        setSize(900, 650);
-        setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLayout(new BorderLayout());
 
-        JLabel judul = new JLabel("MASTER DATA INSTRUKTUR", SwingConstants.CENTER);
-        judul.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        judul.setForeground(Color.WHITE);
-        judul.setOpaque(true);
-        judul.setBackground(new Color(40, 100, 190));
-        judul.setPreferredSize(new Dimension(900, 70));
-        add(judul, BorderLayout.NORTH);
+        Tema.gayaField(txtNama);
+        Tema.gayaField(txtKeahlian);
+        Tema.gayaField(txtNoHp);
+        Tema.gayaField(txtEmail);
+        Tema.gayaField(txtCari);
 
-        JPanel form = new JPanel(new GridLayout(5, 2, 10, 10));
-        form.setBorder(BorderFactory.createEmptyBorder(25, 25, 20, 25));
-        form.add(new JLabel("Kode Instruktur")); form.add(txtKode);
-        form.add(new JLabel("Nama Instruktur")); form.add(txtNama);
-        form.add(new JLabel("Keahlian"));        form.add(txtKeahlian);
-        form.add(new JLabel("Nomor HP"));        form.add(txtNoHp);
+        JButton btnSimpan = Tema.tombolUtama("Simpan");
+        btnUbah = Tema.tombolUtama("Ubah");
+        btnHapus = Tema.tombolBahaya("Hapus");
+        JButton btnReset = Tema.tombolSekunder("Reset");
+        JButton btnCari = Tema.tombolUtama("Cari");
 
-        JButton btnSimpan = new JButton("Simpan");
-        JButton btnReset = new JButton("Reset");
-        form.add(btnSimpan);
-        form.add(btnReset);
+        JPanel kartuForm = Tema.kartuForm("Input Instruktur",
+                new String[]{"Nama Instruktur", "Keahlian", "Nomor HP", "Email"},
+                new JComponent[]{txtNama, txtKeahlian, txtNoHp, txtEmail},
+                btnSimpan, btnUbah, btnHapus, btnReset);
 
-        JPanel konten = new JPanel(new BorderLayout(10, 10));
-        konten.add(form, BorderLayout.NORTH);
-        konten.add(new JScrollPane(new JTable(model)), BorderLayout.CENTER);
-        add(konten, BorderLayout.CENTER);
+        JPanel bilahCari = Tema.bilahCari(txtCari, btnCari);
 
-        btnSimpan.addActionListener(e -> {
-            String kode = txtKode.getText().trim();
-            String nama = txtNama.getText().trim();
-            String keahlian = txtKeahlian.getText().trim();
-            String noHp = txtNoHp.getText().trim();
+        JPanel kartuTabel = Tema.kartuTabel("Daftar Instruktur", tabel, bilahCari);
+        tabel.setAutoCreateRowSorter(true);
+        tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        //                 ID  Nama Keahlian NoHP Email
+        Tema.aturKolom(tabel, 50, 200, 180, 120, 220);
 
-            if (kode.isEmpty() || nama.isEmpty() || keahlian.isEmpty() || noHp.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Semua kolom wajib diisi!");
-                return;
-            }
-            model.addRow(new Object[]{kode, nama, keahlian, noHp});
-            JOptionPane.showMessageDialog(this, "Data instruktur berhasil ditambahkan!");
-            resetForm();
-        });
+        Tema.susunHalaman(this, "Master Data Instruktur",
+                "Kelola data instruktur: keahlian dan kontak", kartuForm, kartuTabel);
+
+        btnSimpan.addActionListener(e -> simpan());
+        btnUbah.addActionListener(e -> ubah());
+        btnHapus.addActionListener(e -> hapus());
         btnReset.addActionListener(e -> resetForm());
+        btnCari.addActionListener(e -> muatTabel());
+        txtCari.addActionListener(e -> muatTabel());
+        tabel.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && tabel.getSelectedRow() >= 0) {
+                pilihBaris();
+            }
+        });
+
+        aturTombol();
+        muatTabel();
+    }
+
+    private void muatTabel() {
+        try {
+            List<Object[]> data = dao.daftar(txtCari.getText());
+            model.setRowCount(0);
+            for (Object[] r : data) {
+                model.addRow(r);
+            }
+        } catch (Exception ex) {
+            error("Gagal memuat data instruktur", ex);
+        }
+    }
+
+    private void pilihBaris() {
+        int b = tabel.convertRowIndexToModel(tabel.getSelectedRow());
+        idTerpilih = Integer.parseInt(model.getValueAt(b, 0).toString());
+        txtNama.setText(teks(model.getValueAt(b, 1)));
+        txtKeahlian.setText(teks(model.getValueAt(b, 2)));
+        txtNoHp.setText(teks(model.getValueAt(b, 3)));
+        txtEmail.setText(teks(model.getValueAt(b, 4)));
+        aturTombol();
+    }
+
+    /** Ubah/Hapus aktif hanya jika ada baris dipilih. */
+    private void aturTombol() {
+        btnUbah.setEnabled(idTerpilih > 0);
+        btnHapus.setEnabled(idTerpilih > 0);
+    }
+
+    private static String teks(Object o) {
+        return o == null ? "" : o.toString();
+    }
+
+    private boolean valid() {
+        if (txtNama.getText().trim().isEmpty() || txtKeahlian.getText().trim().isEmpty()
+                || txtNoHp.getText().trim().isEmpty()) {
+            peringatan("Nama, keahlian, dan nomor HP wajib diisi!");
+            return false;
+        }
+        String email = txtEmail.getText().trim();
+        if (!email.isEmpty() && !email.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) {
+            peringatan("Format email tidak valid.");
+            txtEmail.requestFocus();
+            return false;
+        }
+        return true;
+    }
+
+    private void simpan() {
+        if (!valid()) {
+            return;
+        }
+        try {
+            dao.insert(txtNama.getText().trim(), txtKeahlian.getText().trim(),
+                    txtNoHp.getText().trim(), txtEmail.getText().trim());
+            muatTabel();
+            resetForm();
+            JOptionPane.showMessageDialog(this, "Data instruktur berhasil ditambahkan!");
+        } catch (Exception ex) {
+            error("Gagal menyimpan instruktur", ex);
+        }
+    }
+
+    private void ubah() {
+        if (idTerpilih < 0) {
+            peringatan("Pilih data instruktur pada tabel terlebih dahulu.");
+            return;
+        }
+        if (!valid()) {
+            return;
+        }
+        try {
+            dao.update(idTerpilih, txtNama.getText().trim(), txtKeahlian.getText().trim(),
+                    txtNoHp.getText().trim(), txtEmail.getText().trim());
+            muatTabel();
+            resetForm();
+            JOptionPane.showMessageDialog(this, "Data instruktur berhasil diubah!");
+        } catch (Exception ex) {
+            error("Gagal mengubah instruktur", ex);
+        }
+    }
+
+    private void hapus() {
+        if (idTerpilih < 0) {
+            peringatan("Pilih data instruktur pada tabel terlebih dahulu.");
+            return;
+        }
+        int jawab = JOptionPane.showConfirmDialog(this,
+                "Hapus instruktur ID " + idTerpilih + "?", "Konfirmasi Hapus",
+                JOptionPane.YES_NO_OPTION);
+        if (jawab != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            dao.delete(idTerpilih);
+            muatTabel();
+            resetForm();
+        } catch (Exception ex) {
+            error("Gagal menghapus (kemungkinan instruktur sudah dipakai di data kelas)", ex);
+        }
     }
 
     private void resetForm() {
-        txtKode.setText("");
+        idTerpilih = -1;
         txtNama.setText("");
         txtKeahlian.setText("");
         txtNoHp.setText("");
-        txtKode.requestFocus();
+        txtEmail.setText("");
+        tabel.clearSelection();
+        aturTombol();
+        txtNama.requestFocus();
+    }
+
+    private void peringatan(String pesan) {
+        JOptionPane.showMessageDialog(this, pesan, "Peringatan", JOptionPane.WARNING_MESSAGE);
+    }
+
+    private void error(String judul, Exception ex) {
+        ex.printStackTrace();
+        JOptionPane.showMessageDialog(this, judul + ":\n" + ex.getMessage(),
+                "Kesalahan", JOptionPane.ERROR_MESSAGE);
     }
 
     public static void main(String[] args) {

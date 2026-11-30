@@ -16,9 +16,31 @@ public class FormPendaftaranKursus extends javax.swing.JFrame {
         initComponents();
         initButtonGroup();
         txtKodeAkses.setToolTipText("Kode akses demo praktikum: PBO2026 atau PB02026");
+        percantikTampilan();
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
     }
 
+    private void percantikTampilan() {
+    setTitle("Form Pendaftaran Kursus - SIKURSUS Desktop");
+    Tema.percantik(this);
+    Tema.jadikanHeader(jPanel2, jLabel1);
+    jLabel1.setFont(Tema.font(java.awt.Font.BOLD, 17));
+
+    javax.swing.AbstractButton[] pilihan = {rbMahasiswa, rbUmum, cbModulCetak, cbSertifikat, cbAksesRekaman};
+    for (javax.swing.AbstractButton b : pilihan) {
+        b.setFont(Tema.font(java.awt.Font.PLAIN, 11));
+        b.setMargin(new java.awt.Insets(0, 0, 0, 0));
+        b.setIconTextGap(4);
+    }
+
+    txtRingkasanPendaftaran.setEditable(false);
+    txtRingkasanPendaftaran.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 13));
+
+    btnProsesPendaftaran.setText("Proses");
+    btnResetForm.setText("Reset");
+}
+    
     private void initButtonGroup() {
         ButtonGroup groupJenis = new ButtonGroup();
         groupJenis.add(rbMahasiswa);
@@ -350,6 +372,19 @@ private double hitungBiayaFasilitas() {
                     "Nama peserta wajib diisi!", 
                     "Peringatan", JOptionPane.WARNING_MESSAGE);
             txtNamaPeserta.requestFocus();
+            return;
+        }
+        
+        if (getJenisPeserta().isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Pilih jenis peserta (Mahasiswa / Umum)!",
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (cmbPilihanKursus.getSelectedIndex() == 0) {
+            JOptionPane.showMessageDialog(this,
+                    "Pilih kursus terlebih dahulu!",
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
             return;
         }
 

@@ -15,51 +15,93 @@ import net.sf.jasperreports.view.JasperViewer;
 
 public final class ReportService {
 
-    private static final String JASPER_PATH = "/report/laporan_peserta.jasper";
-    private static final String JRXML_PATH  = "/report/laporan_peserta.jrxml";
-
     private ReportService() {
     }
 
+    // Laporan Peserta (Pertemuan 12)
     public static void tampilkanLaporanPeserta() {
+        tampilkan("laporan_peserta", new HashMap<String, Object>(),
+                "Laporan Peserta", "Data peserta tidak ditemukan.");
+    }
+
+    // Laporan Pendaftaran per ID (Pertemuan 13, tahap 7)
+    public static void cetakPendaftaran(int idPendaftaran) {
+        Map<String, Object> params = new HashMap<String, Object>();
+        // Nama key harus sama persis dengan parameter di Jasper (case-sensitive)
+        params.put("P_ID_PENDAFTARAN", Integer.valueOf(idPendaftaran));
+
+        tampilkan("laporan_pendaftaran", params, "Laporan Pendaftaran",
+                "Data pendaftaran dengan ID " + idPendaftaran + " tidak ditemukan.");
+    }
+
+    // Laporan Pembayaran per rentang tanggal (Pertemuan 13, tahap 8)
+    public static void cetakPembayaran(java.sql.Date tanggalAwal,
+                                       java.sql.Date tanggalAkhir) {
+        Map<String, Object> params = new HashMap<String, Object>();
+        params.put("P_TANGGAL_AWAL", tanggalAwal);
+        params.put("P_TANGGAL_AKHIR", tanggalAkhir);
+
+        tampilkan("laporan_pembayaran", params, "Laporan Pembayaran",
+                "Tidak ada transaksi pembayaran pada rentang "
+                + tanggalAwal + " s.d. " + tanggalAkhir + ".");
+    }
+
+    // Inti: isi report lalu tampilkan di JasperViewer
+    private static void tampilkan(String namaReport, Map<String, Object> params,
+                                  String judul, String pesanKosong) {
         try (Connection conn = Database.getConnection()) {
-            JasperPrint print = isiLaporan(conn);
+
+            JasperPrint print = isiLaporan(namaReport, params, conn);
+
+            if (print.getPages().isEmpty()) {
+                JOptionPane.showMessageDialog(null, pesanKosong, judul,
+                        JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+
             // false = menutup viewer TIDAK menutup seluruh aplikasi
             JasperViewer.viewReport(print, false);
-        } catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(
-                    null,
-                    "Gagal membuka laporan: " + e.getMessage(),
-                    "Laporan Peserta",
-                    JOptionPane.ERROR_MESSAGE);
+
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(null,
+                    "Gagal mencetak laporan: " + ex.getMessage(),
+                    judul, JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private static JasperPrint isiLaporan(Connection conn) throws Exception {
-        Map<String, Object> params = new HashMap<String, Object>();
+    private static JasperPrint isiLaporan(String namaReport,
+            Map<String, Object> params, Connection conn) throws Exception {
+
+        // File boleh bernama "laporan_x" atau "laporan_x_semua" (tidak perlu di-rename)
+        String[] kandidat = {namaReport, namaReport + "_semua"};
 
         // 1) Utama: file .jasper hasil compile
-        try (InputStream in = ReportService.class.getResourceAsStream(JASPER_PATH)) {
-            if (in != null) {
-                try {
-                    return JasperFillManager.fillReport(in, params, conn);
-                } catch (JRException ex) {
-                    System.err.println("Gagal pakai .jasper, coba compile dari .jrxml: "
-                            + ex.getMessage());
+        for (String nama : kandidat) {
+            try (InputStream in = ReportService.class.getResourceAsStream("/report/" + nama + ".jasper")) {
+                if (in != null) {
+                    try {
+                        return JasperFillManager.fillReport(in, params, conn);
+                    } catch (JRException ex) {
+                        System.err.println("Gagal pakai " + nama + ".jasper, coba .jrxml: "
+                                + ex.getMessage());
+                    }
                 }
             }
         }
 
         // 2) Cadangan: compile langsung dari .jrxml
-        try (InputStream in = ReportService.class.getResourceAsStream(JRXML_PATH)) {
-            if (in == null) {
-                throw new IllegalStateException(
-                        "laporan_peserta.jasper / .jrxml tidak ditemukan di "
-                        + "src/main/resources/report/");
+        for (String nama : kandidat) {
+            try (InputStream in = ReportService.class.getResourceAsStream("/report/" + nama + ".jrxml")) {
+                if (in != null) {
+                    JasperReport report = JasperCompileManager.compileReport(in);
+                    return JasperFillManager.fillReport(report, params, conn);
+                }
             }
-            JasperReport report = JasperCompileManager.compileReport(in);
-            return JasperFillManager.fillReport(report, params, conn);
         }
+
+        throw new IllegalStateException(namaReport
+                + ".jasper / .jrxml tidak ditemukan di src/main/resources/report/ "
+                + "(lakukan Clean and Build agar file ikut tercopy)");
     }
 }

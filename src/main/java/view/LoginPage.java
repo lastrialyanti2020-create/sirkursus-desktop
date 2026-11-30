@@ -3,77 +3,155 @@ package view;
 import config.Database;
 import config.PasswordUtil;
 import java.awt.*;
+import java.awt.geom.Ellipse2D;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 
+/**
+ * Halaman login: latar biru lembut bermotif gelembung, dengan satu kartu
+ * login membulat di tengah.
+ */
 public class LoginPage extends JFrame {
 
     private JTextField txtUsername;
     private JPasswordField txtPassword;
 
     public LoginPage() {
+        Tema.pasang();
         setTitle("Login - SIKURSUS Desktop");
-        setSize(480, 430);
+        setSize(900, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setResizable(false);
 
-        JPanel panel = new JPanel();
-        panel.setBackground(new Color(248, 249, 252));
-        panel.setBorder(new EmptyBorder(35, 55, 35, 55));
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        setContentPane(buatLatar());
+    }
 
-        JLabel judul = new JLabel("SIKURSUS DESKTOP");
-        judul.setFont(new Font("Segoe UI", Font.BOLD, 25));
-        judul.setForeground(new Color(35, 75, 145));
-        judul.setAlignmentX(Component.CENTER_ALIGNMENT);
+    /** Latar gradasi biru dongker + gelembung dekoratif; kartu login diletakkan di tengah. */
+    private JPanel buatLatar() {
+        JPanel latar = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = Tema.g2(g);
+                int w = getWidth();
+                int h = getHeight();
+                g2.setPaint(new GradientPaint(0, 0, new Color(222, 230, 247),
+                        w, h, new Color(160, 178, 220)));
+                g2.fillRect(0, 0, w, h);
+                g2.setColor(new Color(255, 255, 255, 70));
+                g2.fill(new Ellipse2D.Double(-110, -90, 360, 360));
+                g2.setColor(new Color(255, 255, 255, 50));
+                g2.fill(new Ellipse2D.Double(w - 250, h - 230, 400, 400));
+                g2.setColor(new Color(31, 64, 122, 40));
+                g2.fill(new Ellipse2D.Double(w - 190, 50, 110, 110));
+                g2.setColor(new Color(31, 64, 122, 32));
+                g2.fill(new Ellipse2D.Double(90, h - 150, 90, 90));
+                g2.setColor(new Color(255, 255, 255, 90));
+                g2.fill(new Ellipse2D.Double(w / 2 + 250, h - 120, 36, 36));
+                g2.dispose();
+            }
+        };
+        latar.add(buatKartuLogin());
+        return latar;
+    }
 
-        JLabel subjudul = new JLabel("Silakan login ke akun Anda");
-        subjudul.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        subjudul.setAlignmentX(Component.CENTER_ALIGNMENT);
+    private JPanel buatKartuLogin() {
+        Tema.Kartu kartu = new Tema.Kartu();
+        kartu.setLayout(new GridBagLayout());
+        kartu.setBorder(BorderFactory.createEmptyBorder(30, 40, 34, 40));
+        kartu.setPreferredSize(new Dimension(410, 470));
 
-        JLabel lblUsername = new JLabel("Username");
-        lblUsername.setAlignmentX(Component.LEFT_ALIGNMENT);
+        GridBagConstraints g = new GridBagConstraints();
+        g.gridx = 0;
+        g.weightx = 1;
+        g.fill = GridBagConstraints.HORIZONTAL;
+        int y = 0;
 
-        txtUsername = new JTextField();
-        txtUsername.setMaximumSize(new Dimension(370, 38));
+        // logo bulat berdaun
+        JComponent logo = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g2 = Tema.g2(g0);
+                g2.setPaint(new GradientPaint(0, 0, new Color(62, 96, 168),
+                        getWidth(), getHeight(), new Color(18, 38, 82)));
+                g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
+                Tema.gambarIkon(g2, Tema.Ikon.DAUN, 17, 17, 32, Color.WHITE);
+                g2.dispose();
+            }
+        };
+        Dimension d = new Dimension(66, 66);
+        logo.setPreferredSize(d);
+        logo.setMinimumSize(d);
+        logo.setMaximumSize(d);
+        JPanel barisLogo = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        barisLogo.setOpaque(false);
+        barisLogo.add(logo);
+        g.gridy = y++;
+        g.insets = new Insets(0, 0, 14, 0);
+        kartu.add(barisLogo, g);
 
-        JLabel lblPassword = new JLabel("Password");
-        lblPassword.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel judul = new JLabel("SIKURSUS Desktop", SwingConstants.CENTER);
+        judul.setFont(Tema.font(Font.BOLD, 24));
+        judul.setForeground(Tema.PRIMER_GELAP);
+        g.gridy = y++;
+        g.insets = new Insets(0, 0, 4, 0);
+        kartu.add(judul, g);
 
-        txtPassword = new JPasswordField();
-        txtPassword.setMaximumSize(new Dimension(370, 38));
+        JLabel sub = new JLabel("Silakan masuk ke akun Anda", SwingConstants.CENTER);
+        sub.setFont(Tema.font(Font.PLAIN, 13));
+        sub.setForeground(Tema.TEKS_REDUP);
+        g.gridy = y++;
+        g.insets = new Insets(0, 0, 26, 0);
+        kartu.add(sub, g);
 
-        JButton btnLogin = new JButton("LOGIN");
-        btnLogin.setBackground(new Color(35, 100, 190));
-        btnLogin.setForeground(Color.WHITE);
-        btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnLogin.setFocusPainted(false);
-        btnLogin.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnLogin.setMaximumSize(new Dimension(370, 42));
+        txtUsername = Tema.gayaField(new JTextField());
+        txtPassword = Tema.gayaField(new JPasswordField());
+        txtUsername.setPreferredSize(new Dimension(300, 42));
+        txtPassword.setPreferredSize(new Dimension(300, 42));
+
+        g.gridy = y++;
+        g.insets = new Insets(0, 2, 5, 0);
+        kartu.add(Tema.label("USERNAME"), g);
+        g.gridy = y++;
+        g.insets = new Insets(0, 0, 14, 0);
+        kartu.add(txtUsername, g);
+
+        g.gridy = y++;
+        g.insets = new Insets(0, 2, 5, 0);
+        kartu.add(Tema.label("PASSWORD"), g);
+        g.gridy = y++;
+        g.insets = new Insets(0, 0, 8, 0);
+        kartu.add(txtPassword, g);
+
+        final JCheckBox cbTampil = Tema.gayaPilihan(new JCheckBox("Tampilkan password"));
+        cbTampil.setFont(Tema.font(Font.PLAIN, 12));
+        cbTampil.setForeground(Tema.TEKS_REDUP);
+        final char echo = txtPassword.getEchoChar();
+        cbTampil.addActionListener(e -> txtPassword.setEchoChar(cbTampil.isSelected() ? (char) 0 : echo));
+        g.gridy = y++;
+        g.insets = new Insets(0, 0, 20, 0);
+        kartu.add(cbTampil, g);
+
+        JButton btnLogin = Tema.tombolUtama("MASUK");
+        btnLogin.setFont(Tema.font(Font.BOLD, 14));
+        btnLogin.setPreferredSize(new Dimension(300, 44));
+        g.gridy = y++;
+        g.insets = new Insets(0, 0, 0, 0);
+        kartu.add(btnLogin, g);
+
+        g.gridy = y;
+        g.weighty = 1;
+        g.fill = GridBagConstraints.BOTH;
+        kartu.add(Box.createGlue(), g);
 
         btnLogin.addActionListener(e -> prosesLogin());
         txtPassword.addActionListener(e -> prosesLogin());
-
-        panel.add(judul);
-        panel.add(Box.createVerticalStrut(8));
-        panel.add(subjudul);
-        panel.add(Box.createVerticalStrut(35));
-        panel.add(lblUsername);
-        panel.add(Box.createVerticalStrut(7));
-        panel.add(txtUsername);
-        panel.add(Box.createVerticalStrut(18));
-        panel.add(lblPassword);
-        panel.add(Box.createVerticalStrut(7));
-        panel.add(txtPassword);
-        panel.add(Box.createVerticalStrut(25));
-        panel.add(btnLogin);
-
-        add(panel);
+        txtUsername.addActionListener(e -> txtPassword.requestFocus());
+        getRootPane().setDefaultButton(btnLogin);
+        return kartu;
     }
 
     private void prosesLogin() {

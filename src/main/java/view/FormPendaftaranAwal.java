@@ -14,16 +14,18 @@ public class FormPendaftaranAwal extends javax.swing.JFrame {
      * Creates new form FormPendaftaranAwal
      */
     public FormPendaftaranAwal() {
-        initComponents();
-        getRootPane().setDefaultButton(btnProses);
+            Tema.pasang();
+            initComponents();
+            Tema.percantik(this);
+            Tema.jadikanHeader(jPanel2, jLabel1);
+            jLabel1.setFont(Tema.font(java.awt.Font.BOLD, 26));
+            txtHasil.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 13));
+            getRootPane().setDefaultButton(btnProses);
 
-        // Batas minimum menjaga form tetap nyaman saat window diperkecil.
-        setMinimumSize(new java.awt.Dimension(700, 520));
-
-        // Ukuran awal yang nyaman. Saat di-maximize, GroupLayout akan menyesuaikan.
-        setSize(new java.awt.Dimension(900, 560));
-        setLocationRelativeTo(null);
-    }
+            setMinimumSize(new java.awt.Dimension(700, 520));
+            setSize(new java.awt.Dimension(900, 560));
+            setLocationRelativeTo(null);
+        }
 
     /**
      * This method is called from within the constructor to initialize the form.

@@ -19,9 +19,11 @@ public class FormPeserta extends javax.swing.JFrame {
      * Creates new form FormPeserta
      */
     public FormPeserta() {
+        Tema.pasang();
         initComponents();
-        getContentPane().setBackground(new Color(114, 47, 55));
-        jPanel1.setBackground(new Color(114, 47, 55));
+        Tema.percantik(this);
+        Tema.jadikanJudul(jLabel1);
+        jLabel1.setFont(Tema.font(java.awt.Font.BOLD, 14));
         setLocationRelativeTo(null);
     }
 
