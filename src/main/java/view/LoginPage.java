@@ -1,14 +1,13 @@
 package view;
 
-import config.Database;
-import config.PasswordUtil;
+import dao.UserDAO;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import javax.swing.*;
+import model.User;
+import util.PasswordUtil;
+import util.Sesi;
 
 /**
  * Halaman login: latar biru lembut bermotif gelembung, dengan satu kartu
@@ -18,6 +17,7 @@ public class LoginPage extends JFrame {
 
     private JTextField txtUsername;
     private JPasswordField txtPassword;
+    private final UserDAO userDao = new UserDAO();
 
     public LoginPage() {
         Tema.pasang();
@@ -165,43 +165,43 @@ public class LoginPage extends JFrame {
                 return;
             }
 
-            try (Connection conn = Database.getConnection();
-                 PreparedStatement ps = conn.prepareStatement(
-                         "SELECT password_hash, role FROM users "
-                         + "WHERE username = ? AND aktif = 1")) {
+            try {
+                User user = userDao.cariAktifByUsername(username);
+                if (user == null) {
+                    JOptionPane.showMessageDialog(this,
+                            "Username tidak ditemukan atau akun nonaktif!");
+                    return;
+                }
 
-                ps.setString(1, username);
-
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (!rs.next()) {
-                        JOptionPane.showMessageDialog(this,
-                                "Username tidak ditemukan atau akun nonaktif!");
+                String storedHash = userDao.ambilHash(user.getIdUser());
+                try {
+                    if (!PasswordUtil.verifyPassword(password, storedHash)) {
+                        JOptionPane.showMessageDialog(this, "Password salah!");
                         return;
                     }
-
-                    String storedHash = rs.getString("password_hash");
-                    String role = rs.getString("role");
-
-                    try {
-                        if (PasswordUtil.verifyPassword(password, storedHash)) {
-                            JOptionPane.showMessageDialog(this,
-                                    "Login berhasil! Role: " + role);
-
-                            if ("ADMIN".equals(role)) {
-                                new DashboardAdmin().setVisible(true);
-                                dispose();
-                            } else if ("OPERATOR".equals(role)) {
-                                new DashboardOperator().setVisible(true);
-                                dispose();
-                            }
-                        } else {
-                            JOptionPane.showMessageDialog(this, "Password salah!");
-                        }
-                    } catch (Exception ex) {
-                        JOptionPane.showMessageDialog(this,
-                                "Verifikasi password gagal: " + ex.getMessage());
-                    }
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this,
+                            "Verifikasi password gagal: " + ex.getMessage());
+                    return;
                 }
+
+                String role = user.getRole();
+                if (!"ADMIN".equals(role) && !"OPERATOR".equals(role)) {
+                    JOptionPane.showMessageDialog(this,
+                            "Role akun tidak dikenali: " + role);
+                    return;
+                }
+
+                // simpan user yang login ke sesi (dipakai halaman Profil Saya)
+                Sesi.mulai(user);
+                JOptionPane.showMessageDialog(this, "Login berhasil! Role: " + role);
+
+                if ("ADMIN".equals(role)) {
+                    new DashboardAdmin().setVisible(true);
+                } else {
+                    new DashboardOperator().setVisible(true);
+                }
+                dispose();
             } catch (SQLException ex) {
                 JOptionPane.showMessageDialog(this,
                         "Koneksi database gagal: " + ex.getMessage());

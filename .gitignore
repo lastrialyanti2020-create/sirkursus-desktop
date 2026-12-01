@@ -12,3 +12,6 @@ build/
 dist/
 .DS_Store
 Thumbs.db
+
+# foto profil yang diunggah user (dibuat saat aplikasi berjalan)
+foto_profil/

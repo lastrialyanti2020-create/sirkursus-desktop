@@ -187,7 +187,7 @@ public final class Tema {
     // ------------------------------------------------------------------
     // Ikon vektor sederhana
     // ------------------------------------------------------------------
-    public enum Ikon { DATA, DAFTAR, KOIN, LAPORAN, KELUAR, DAUN }
+    public enum Ikon { DATA, DAFTAR, KOIN, LAPORAN, KELUAR, DAUN, PROFIL }
 
     public static void gambarIkon(Graphics2D g, Ikon ikon, int x, int y, int s, Color warna) {
         Graphics2D g2 = (Graphics2D) g.create();
@@ -229,6 +229,14 @@ public final class Tema {
                 g2.drawLine((int) (s * .36), (int) (s * .5), (int) (s * .86), (int) (s * .5));
                 g2.drawLine((int) (s * .86), (int) (s * .5), (int) (s * .7), (int) (s * .34));
                 g2.drawLine((int) (s * .86), (int) (s * .5), (int) (s * .7), (int) (s * .66));
+                break;
+            case PROFIL:
+                g2.draw(new Ellipse2D.Double(s * .32, s * .1, s * .36, s * .36));
+                Path2D.Double bahu = new Path2D.Double();
+                bahu.moveTo(s * .14, s * .9);
+                bahu.quadTo(s * .14, s * .56, s * .5, s * .56);
+                bahu.quadTo(s * .86, s * .56, s * .86, s * .9);
+                g2.draw(bahu);
                 break;
             case DAUN:
                 Path2D.Double daun = new Path2D.Double();

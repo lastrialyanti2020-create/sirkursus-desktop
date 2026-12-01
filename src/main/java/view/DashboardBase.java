@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javax.swing.*;
+import util.Sesi;
 
 /**
  * Kerangka dashboard (sidebar terang + pita sambutan + kartu pintasan)
@@ -20,6 +21,7 @@ public class DashboardBase extends JFrame {
     private final String role;
     private final boolean tampilLaporan;
     private JPopupMenu menuKlikKanan;
+    private ProfilSaya jendelaProfil;
 
     protected DashboardBase(String role, boolean tampilLaporan) {
         this.role = role;
@@ -55,16 +57,19 @@ public class DashboardBase extends JFrame {
                 BorderFactory.createEmptyBorder(6, 4, 6, 4)));
 
         JMenuItem tentang = new JMenuItem("Tentang Aplikasi");
+        JMenuItem profil = new JMenuItem("Profil Saya");
         JMenuItem refresh = new JMenuItem("Refresh Dashboard");
-        for (JMenuItem item : new JMenuItem[]{tentang, refresh}) {
+        for (JMenuItem item : new JMenuItem[]{tentang, profil, refresh}) {
             item.setFont(Tema.font(Font.PLAIN, 13));
             item.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 40));
         }
         tentang.addActionListener(e -> JOptionPane.showMessageDialog(this,
                 "SIKURSUS Desktop\nSistem Informasi Kursus\n\nLogin sebagai: " + role,
                 "Tentang Aplikasi", JOptionPane.INFORMATION_MESSAGE));
+        profil.addActionListener(e -> bukaProfil());
         refresh.addActionListener(e -> susunTampilan());
         menu.add(tentang);
+        menu.add(profil);
         menu.add(refresh);
         return menu;
     }
@@ -114,12 +119,14 @@ public class DashboardBase extends JFrame {
         JButton btnPendaftaran = Tema.tombolMenu("Pendaftaran", Tema.Ikon.DAFTAR);
         JButton btnTransaksi = Tema.tombolMenu("Transaksi Kursus", Tema.Ikon.KOIN);
         btnLaporan = Tema.tombolMenu("Laporan", Tema.Ikon.LAPORAN);
+        JButton btnProfil = Tema.tombolMenu("Profil Saya", Tema.Ikon.PROFIL);
         JButton btnLogout = Tema.tombolMenuKeluar("Logout", Tema.Ikon.KELUAR);
 
         btnMaster.addActionListener(e -> bukaMaster());
         btnPendaftaran.addActionListener(e -> bukaPendaftaran());
         btnTransaksi.addActionListener(e -> bukaTransaksi());
         btnLaporan.addActionListener(e -> tampilkanMenuLaporan(btnLaporan));
+        btnProfil.addActionListener(e -> bukaProfil());
         btnLogout.addActionListener(e -> logout());
 
         side.add(btnMaster);
@@ -132,6 +139,8 @@ public class DashboardBase extends JFrame {
             side.add(btnLaporan);
         }
         side.add(Box.createVerticalGlue());
+        side.add(btnProfil);
+        side.add(Box.createVerticalStrut(4));
         side.add(btnLogout);
         return side;
     }
@@ -365,8 +374,31 @@ public class DashboardBase extends JFrame {
         menu.show(sumber, 0, sumber.getHeight());
     }
 
+    /** Buka Profil Saya (data dari sesi login). Hanya satu jendela profil pada satu waktu. */
+    private void bukaProfil() {
+        if (!Sesi.sudahLogin()) {
+            JOptionPane.showMessageDialog(this,
+                    "Sesi login tidak ditemukan. Silakan login kembali.",
+                    "Peringatan", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (jendelaProfil != null && jendelaProfil.isDisplayable()) {
+            jendelaProfil.setState(Frame.NORMAL);
+            jendelaProfil.toFront();
+            return;
+        }
+        jendelaProfil = new ProfilSaya();
+        jendelaProfil.setVisible(true);
+    }
+
     private void logout() {
-        dispose();
+        Sesi.akhiri();
         new LoginPage().setVisible(true);
+        // tutup dashboard beserta semua jendela lain yang masih terbuka (master, form, profil)
+        for (Window w : Window.getWindows()) {
+            if (!(w instanceof LoginPage)) {
+                w.dispose();
+            }
+        }
     }
 }

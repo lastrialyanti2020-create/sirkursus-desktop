@@ -1,4 +1,4 @@
-package config;
+package util;
 
 import java.security.MessageDigest;
 import java.security.SecureRandom;
