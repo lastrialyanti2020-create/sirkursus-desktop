@@ -5,10 +5,13 @@ import net.sf.jasperreports.engine.JasperCompileManager;
 
 public class ReportCompiler {
 
+    // [DIUBAH - UAS II] nama disamakan dengan file yang ada di folder report
+    // (sebelumnya tanpa "_semua" sehingga semua file dilewati) + kuitansi baru
     private static final String[] REPORTS = {
-        "laporan_peserta",
-        "laporan_pendaftaran",
-        "laporan_pembayaran"
+        "laporan_peserta_semua",
+        "laporan_pendaftaran_semua",
+        "laporan_pembayaran_semua",
+        "laporan_kuitansi"            // [BARU - UAS II]
     };
 
     public static void main(String[] args) throws Exception {

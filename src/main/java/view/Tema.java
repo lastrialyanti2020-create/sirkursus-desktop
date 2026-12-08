@@ -779,9 +779,77 @@ public final class Tema {
                 setBorder(BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(0, 0, 2, 0, new Color(160, 180, 220)),
                         BorderFactory.createEmptyBorder(0, 10, 0, 10)));
+
+                // Panah sorting: solid pada kolom yang sedang diurutkan,
+                // samar (naik-turun) pada kolom lain yang bisa diurutkan.
+                Icon ikon = null;
+                javax.swing.RowSorter<?> rs = tbl.getRowSorter();
+                if (rs != null) {
+                    int kolomModel = tbl.convertColumnIndexToModel(col);
+                    javax.swing.SortOrder urutan = javax.swing.SortOrder.UNSORTED;
+                    for (javax.swing.RowSorter.SortKey k : rs.getSortKeys()) {
+                        if (k.getColumn() == kolomModel) {
+                            urutan = k.getSortOrder();
+                            break;
+                        }
+                    }
+                    ikon = new PanahUrut(urutan);
+                }
+                setIcon(ikon);
+                setHorizontalTextPosition(SwingConstants.LEFT);
+                setIconTextGap(6);
                 return this;
             }
         });
+    }
+
+    /** Ikon panah sorting di header tabel (digambar sendiri agar sama di semua look and feel). */
+    private static final class PanahUrut implements Icon {
+        private final javax.swing.SortOrder urutan;
+
+        PanahUrut(javax.swing.SortOrder urutan) {
+            this.urutan = urutan;
+        }
+
+        @Override
+        public int getIconWidth() {
+            return 10;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 12;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            boolean aktif = urutan != javax.swing.SortOrder.UNSORTED;
+            g2.setColor(aktif ? PRIMER_GELAP : new Color(160, 180, 220));
+
+            Path2D naik = new Path2D.Double();   // segitiga ke atas
+            naik.moveTo(x + 5, y + 1);
+            naik.lineTo(x + 9, y + 5.5);
+            naik.lineTo(x + 1, y + 5.5);
+            naik.closePath();
+
+            Path2D turun = new Path2D.Double();  // segitiga ke bawah
+            turun.moveTo(x + 1, y + 6.5);
+            turun.lineTo(x + 9, y + 6.5);
+            turun.lineTo(x + 5, y + 11);
+            turun.closePath();
+
+            if (urutan == javax.swing.SortOrder.ASCENDING) {
+                g2.fill(naik);
+            } else if (urutan == javax.swing.SortOrder.DESCENDING) {
+                g2.fill(turun);
+            } else {
+                g2.fill(naik);
+                g2.fill(turun);
+            }
+            g2.dispose();
+        }
     }
 
     /**

@@ -17,6 +17,10 @@ import report.ReportService;
  * form + semua tombol di kartu kiri, tabel di kartu kanan,
  * klik baris tabel -> data muncul di input.
  * Laporan rentang tanggal dibuka lewat tombol "Cetak Laporan".
+ *
+ * [BARU - UAS II] Tombol "Cetak Kuitansi": pilih satu pembayaran di JTable,
+ * id_pembayaran dikirim ke JasperReports (parameter P_ID_PEMBAYARAN),
+ * lalu tampil kuitansi HANYA untuk pembayaran tersebut.
  */
 public class FormPembayaran extends JFrame {
 
@@ -84,6 +88,7 @@ public class FormPembayaran extends JFrame {
     private final JButton btnCetakTerpilih = Tema.tombolSekunder("Cetak Terpilih");
     private final JButton btnCetakSemua = Tema.tombolSekunder("Cetak Semua");
     private final JButton btnCari = Tema.tombolUtama("Cari");
+    private final JButton btnCetakKuitansi = Tema.tombolUtama("Cetak Kuitansi");   // [BARU - UAS II]
 
     // ---- tabel riwayat (kolom 8 = id_pendaftaran; disimpan di model tetapi disembunyikan) ----
     private final DefaultTableModel model = new DefaultTableModel(
@@ -127,7 +132,8 @@ public class FormPembayaran extends JFrame {
         JPanel kartuForm = Tema.kartuForm("Form Pembayaran",
                 new String[]{"ID Pendaftaran", "Ringkasan Tagihan", "", ""},
                 new JComponent[]{kolomId, tagihan, tanggalNominal, metodeStatus},
-                btnSimpan, btnUbah, btnHapus, btnReset, btnCetakTerpilih, btnCetakSemua);
+                btnSimpan, btnUbah, btnHapus, btnReset, btnCetakTerpilih, btnCetakSemua,
+                btnCetakKuitansi);   // [DIUBAH - UAS II] tombol Cetak Kuitansi ditambahkan (baris paling bawah)
 
         // ----- kartu tabel: hanya judul, pencarian, dan tabel -----
         txtTanggalAwal.setToolTipText("Tanggal awal (yyyy-MM-dd)");
@@ -164,7 +170,7 @@ public class FormPembayaran extends JFrame {
         Tema.aturKolom(tblPembayaran, 50, 85, 145, 160, 110, 110, 80, 80);
 
         Tema.susunHalaman(this, "Transaksi Pembayaran",
-                "Catat, ubah, hapus pembayaran kursus peserta dan cetak laporan pembayaran",
+                "Catat, ubah, hapus pembayaran, cetak laporan, dan cetak kuitansi per pembayaran",   // [DIUBAH - UAS II]
                 kartuForm, kartuTabel);
 
         // ----- event -----
@@ -174,6 +180,7 @@ public class FormPembayaran extends JFrame {
         btnReset.addActionListener(e -> segarkanSemua());
         btnCetakTerpilih.addActionListener(e -> cetakTerpilih());
         btnCetakSemua.addActionListener(e -> cetakSemua());
+        btnCetakKuitansi.addActionListener(e -> cetakKuitansi());   // [BARU - UAS II]
         btnCari.addActionListener(e -> cari());
         txtCari.addActionListener(e -> cari());
         txtIdPendaftaran.addActionListener(e -> perbaruiTagihan(idTerpilih < 0));
@@ -350,6 +357,7 @@ public class FormPembayaran extends JFrame {
         btnSimpan.setEnabled(true);   // selalu aktif: tambah data baru kapan saja
         btnUbah.setEnabled(adaPilihan);
         btnHapus.setEnabled(adaPilihan);
+        btnCetakKuitansi.setEnabled(adaPilihan);   // [BARU - UAS II] kuitansi hanya bila ada baris dipilih
     }
 
     // ------------------------------------------------------------------
@@ -532,6 +540,25 @@ public class FormPembayaran extends JFrame {
     private void cetakSemua() {
         ReportService.cetakPembayaran(
                 java.sql.Date.valueOf("1900-01-01"), java.sql.Date.valueOf("9999-12-31"));
+    }
+
+    // ------------------------------------------------------------------
+    // [BARU - UAS II] Cetak kuitansi SATU pembayaran yang dipilih di JTable
+    // ------------------------------------------------------------------
+    /**
+     * Alur: pilih baris di JTable -> klik Cetak Kuitansi -> ambil id_pembayaran
+     * -> kirim ke JasperReports (P_ID_PEMBAYARAN) -> tampil kuitansi pembayaran itu saja.
+     */
+    private void cetakKuitansi() {
+        int barisTabel = tblPembayaran.getSelectedRow();
+        if (barisTabel < 0) {
+            peringatan("Pilih satu pembayaran pada tabel terlebih dahulu.");
+            return;
+        }
+        // convertRowIndexToModel: tetap benar walau tabel sedang di-sort
+        int b = tblPembayaran.convertRowIndexToModel(barisTabel);
+        int idPembayaran = Integer.parseInt(model.getValueAt(b, KOL_ID).toString());
+        ReportService.cetakKuitansi(idPembayaran);
     }
 
     /** Taruh komponen di bilah cari (GridBag satu baris). */

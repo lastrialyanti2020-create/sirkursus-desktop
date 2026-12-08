@@ -6,12 +6,14 @@ import java.sql.Connection;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.JOptionPane;
+import model.User;                       // [BARU - UAS II]
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.view.JasperViewer;
+import util.Sesi;                        // [BARU - UAS II]
 
 public final class ReportService {
 
@@ -44,6 +46,20 @@ public final class ReportService {
         tampilkan("laporan_pembayaran", params, "Laporan Pembayaran",
                 "Tidak ada transaksi pembayaran pada rentang "
                 + tanggalAwal + " s.d. " + tanggalAkhir + ".");
+    }
+
+    // [BARU - UAS II] Kuitansi SATU pembayaran berdasarkan id_pembayaran
+    public static void cetakKuitansi(int idPembayaran) {
+        Map<String, Object> params = new HashMap<String, Object>();
+        // Nama key harus sama persis dengan parameter di laporan_kuitansi.jrxml
+        params.put("P_ID_PEMBAYARAN", Integer.valueOf(idPembayaran));
+
+        // nama petugas diambil dari user yang sedang login (Sesi)
+        User petugas = Sesi.getPengguna();
+        params.put("P_PETUGAS", petugas == null ? "-" : petugas.getNamaTampil());
+
+        tampilkan("laporan_kuitansi", params, "Kuitansi Pembayaran",
+                "Data pembayaran dengan ID " + idPembayaran + " tidak ditemukan.");
     }
 
     // Inti: isi report lalu tampilkan di JasperViewer
