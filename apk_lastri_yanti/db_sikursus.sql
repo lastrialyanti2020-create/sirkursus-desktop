@@ -2,6 +2,7 @@
 -- SIKURSUS Desktop - Skema + data contoh database (lengkap)
 -- Database  : db_sikursus3  (sesuai config/Database.java)
 -- Termasuk  : kolom profil users untuk UAS I (nama_lengkap, email, no_hp, foto)
+--             tabel kehadiran untuk UAS III
 --
 -- Cara pakai (phpMyAdmin / MySQL):
 --   mysql -u root < db_sikursus.sql
@@ -116,6 +117,21 @@ CREATE TABLE pembayaran (
         REFERENCES pendaftaran (id_pendaftaran) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+-- ---------------------------------------------------------------------
+-- kehadiran : kehadiran peserta pada tiap pertemuan kelas (UAS III)
+-- ---------------------------------------------------------------------
+CREATE TABLE kehadiran (
+    id_kehadiran   INT AUTO_INCREMENT PRIMARY KEY,
+    id_pendaftaran INT          NOT NULL,
+    pertemuan      INT          NOT NULL,
+    tanggal        DATE         NOT NULL,
+    status         ENUM('HADIR','IZIN','SAKIT','ALPHA') NOT NULL DEFAULT 'HADIR',
+    keterangan     VARCHAR(255) NULL,
+    UNIQUE KEY uq_kehadiran_pertemuan (id_pendaftaran, pertemuan),
+    CONSTRAINT fk_kehadiran_pendaftaran FOREIGN KEY (id_pendaftaran)
+        REFERENCES pendaftaran (id_pendaftaran)
+) ENGINE=InnoDB;
+
 -- =====================================================================
 -- DATA CONTOH
 -- =====================================================================
@@ -163,3 +179,10 @@ INSERT INTO pembayaran (id_pendaftaran, tanggal_bayar, nominal, metode, status) 
 (2, '2026-11-21', 600000,  'TUNAI',    'PENDING'),
 (2, '2026-11-28', 600000,  'QRIS',     'LUNAS'),
 (3, '2026-11-22', 650000,  'TUNAI',    'LUNAS');
+
+INSERT INTO kehadiran (id_pendaftaran, pertemuan, tanggal, status, keterangan) VALUES
+(1, 1, '2026-12-07', 'HADIR', NULL),
+(5, 1, '2026-12-07', 'HADIR', NULL),
+(1, 2, '2026-12-09', 'IZIN',  'Kegiatan kampus'),
+(5, 2, '2026-12-09', 'ALPHA', NULL),
+(3, 1, '2026-12-10', 'SAKIT', 'Surat dokter menyusul');

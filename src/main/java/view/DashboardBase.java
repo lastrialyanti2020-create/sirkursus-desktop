@@ -118,6 +118,7 @@ public class DashboardBase extends JFrame {
         JButton btnMaster = Tema.tombolMenu("Master Data", Tema.Ikon.DATA);
         JButton btnPendaftaran = Tema.tombolMenu("Pendaftaran", Tema.Ikon.DAFTAR);
         JButton btnTransaksi = Tema.tombolMenu("Transaksi Kursus", Tema.Ikon.KOIN);
+        JButton btnKehadiran = Tema.tombolMenu("Kehadiran", Tema.Ikon.DAFTAR);   // [BARU - UAS III]
         btnLaporan = Tema.tombolMenu("Laporan", Tema.Ikon.LAPORAN);
         JButton btnProfil = Tema.tombolMenu("Profil Saya", Tema.Ikon.PROFIL);
         JButton btnLogout = Tema.tombolMenuKeluar("Logout", Tema.Ikon.KELUAR);
@@ -125,6 +126,7 @@ public class DashboardBase extends JFrame {
         btnMaster.addActionListener(e -> bukaMaster());
         btnPendaftaran.addActionListener(e -> bukaPendaftaran());
         btnTransaksi.addActionListener(e -> bukaTransaksi());
+        btnKehadiran.addActionListener(e -> bukaKehadiran());   // [BARU - UAS III]
         btnLaporan.addActionListener(e -> tampilkanMenuLaporan(btnLaporan));
         btnProfil.addActionListener(e -> bukaProfil());
         btnLogout.addActionListener(e -> logout());
@@ -134,6 +136,8 @@ public class DashboardBase extends JFrame {
         side.add(btnPendaftaran);
         side.add(Box.createVerticalStrut(4));
         side.add(btnTransaksi);
+        side.add(Box.createVerticalStrut(4));
+        side.add(btnKehadiran);   // [BARU - UAS III]
         if (tampilLaporan) {
             side.add(Box.createVerticalStrut(4));
             side.add(btnLaporan);
@@ -351,6 +355,11 @@ public class DashboardBase extends JFrame {
 
     private void bukaPendaftaran() {
         new FormPendaftaran().setVisible(true);
+    }
+
+    /** [BARU - UAS III] Modul Kehadiran. */
+    private void bukaKehadiran() {
+        new FormKehadiran().setVisible(true);
     }
 
     private void bukaTransaksi() {
